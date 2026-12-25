@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AtmosphereSection } from './components/AtmosphereSection';
 import { BarbersSection } from './components/BarbersSection';
 import { BookingModal, type SavedBooking } from './components/BookingModal';
@@ -13,6 +13,7 @@ import { Header } from './components/Header';
 import { HeroSection } from './components/HeroSection';
 import { LocationContactSection } from './components/LocationContactSection';
 import { ServicesSection } from './components/ServicesSection';
+import { STUDIO_INFO } from './data/barbershopData';
 import {
   TRANSLATIONS,
   type Language,
@@ -52,6 +53,8 @@ export default function App() {
       return [];
     }
   });
+
+  const cancellingIds = useRef(new Set<string>());
 
   useEffect(() => {
     document.documentElement.lang = language;
@@ -102,7 +105,29 @@ export default function App() {
     setSavedBookings((prev) => [booking, ...prev]);
   };
 
-  const handleRemoveBooking = (id: string) => {
+  const handleRemoveBooking = async (id: string) => {
+    if (cancellingIds.current.has(id)) return;
+    const booking = savedBookings.find((item) => item.id === id);
+    const isUpcoming =
+      booking && Date.parse(`${booking.dateIso}T${booking.time}:00+06:00`) > Date.now();
+
+    // The barbershop must know about the cancellation before it disappears here.
+    if (booking?.cancellation && isUpcoming) {
+      cancellingIds.current.add(id);
+      try {
+        const response = await fetch('/api/bookings/cancel', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(booking.cancellation),
+        });
+        if (!response.ok) throw new Error('Cancellation failed');
+      } catch {
+        window.alert(TRANSLATIONS[language].booking.errorCancel(STUDIO_INFO.phone));
+        return;
+      } finally {
+        cancellingIds.current.delete(id);
+      }
+    }
     setSavedBookings((prev) => prev.filter((item) => item.id !== id));
   };
 

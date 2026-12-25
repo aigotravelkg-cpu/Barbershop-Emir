@@ -1,12 +1,18 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { AlertCircle, CheckCircle2, X } from 'lucide-react';
-import { BARBERS, SERVICES } from '../data/barbershopData';
+import { BARBERS, SERVICES, STUDIO_INFO } from '../data/barbershopData';
 import {
   TRANSLATIONS,
   type Language,
   type LocalizedBarber,
   type LocalizedService,
 } from '../data/i18n';
+
+export interface BookingCancellation {
+  messageId: number;
+  summary: string;
+  token: string;
+}
 
 export interface SavedBooking {
   id: string;
@@ -22,6 +28,8 @@ export interface SavedBooking {
   time: string;
   clientName: string;
   clientPhone: string;
+  // Missing on bookings saved before they were sent to the barbershop.
+  cancellation?: BookingCancellation;
 }
 
 interface BookingModalProps {
@@ -48,8 +56,13 @@ function getUpcomingDates(language: Language): DateOption[] {
   for (let i = 0; i < 6; i++) {
     const d = new Date(base);
     d.setDate(base.getDate() + i);
-    const iso = d.toISOString().split('T')[0];
     const dayNum = d.getDate();
+    // Local date: toISOString() is UTC and gives yesterday before 06:00 in Kyrgyzstan.
+    const iso = [
+      d.getFullYear(),
+      String(d.getMonth() + 1).padStart(2, '0'),
+      String(dayNum).padStart(2, '0'),
+    ].join('-');
     const monthStr = t.months[d.getMonth()];
     const weekday = t.weekdays[d.getDay()];
 
@@ -87,6 +100,7 @@ export function BookingModal({
   const [clientName, setClientName] = useState('');
   const [clientPhone, setClientPhone] = useState('+996 ');
   const [formError, setFormError] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [confirmedBooking, setConfirmedBooking] = useState<SavedBooking | null>(null);
 
   useEffect(() => {
@@ -122,8 +136,9 @@ export function BookingModal({
 
   const availableSlots = activeBarber ? activeBarber.availableSlots : DEFAULT_SLOTS;
 
-  const handleSubmit = (event: FormEvent) => {
+  const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
+    if (isSubmitting) return;
     const trimmedName = clientName.trim();
     const digitsOnly = clientPhone.replace(/\D/g, '');
 
@@ -161,9 +176,41 @@ export function BookingModal({
       clientPhone: clientPhone.trim(),
     };
 
-    onConfirmBooking(booking);
-    setConfirmedBooking(booking);
     setFormError(null);
+    setIsSubmitting(true);
+    try {
+      const response = await fetch('/api/bookings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          code: booking.code,
+          serviceId: booking.serviceId,
+          barberId: booking.barberId,
+          anyBarber: selectedBarberId === 'any',
+          dateIso: booking.dateIso,
+          time: booking.time,
+          clientName: booking.clientName,
+          clientPhone: booking.clientPhone,
+        }),
+      });
+      const result = (await response.json()) as {
+        error?: string;
+        cancellation?: BookingCancellation;
+      };
+      if (!response.ok) {
+        setFormError(
+          result.error === 'slot_past' ? t.errorPast : t.errorSend(STUDIO_INFO.phone)
+        );
+        return;
+      }
+      const sentBooking = { ...booking, cancellation: result.cancellation };
+      onConfirmBooking(sentBooking);
+      setConfirmedBooking(sentBooking);
+    } catch {
+      setFormError(t.errorSend(STUDIO_INFO.phone));
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -448,9 +495,10 @@ export function BookingModal({
 
               <button
                 type="submit"
-                className="px-7 py-3.5 text-sm font-semibold bg-[#C89B54] text-[#0D0D0D] hover:bg-[#DBB270] transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F4F1EA]"
+                disabled={isSubmitting}
+                className="disabled:opacity-60 px-7 py-3.5 text-sm font-semibold bg-[#C89B54] text-[#0D0D0D] hover:bg-[#DBB270] transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F4F1EA]"
               >
-                {t.confirmButton}
+                {isSubmitting ? t.sending : t.confirmButton}
               </button>
             </div>
           </form>

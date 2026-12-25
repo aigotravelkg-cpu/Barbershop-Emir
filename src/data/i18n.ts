@@ -152,6 +152,10 @@ export interface TranslationBundle {
     phoneLabel: string;
     errorName: string;
     errorPhone: string;
+    errorPast: string;
+    errorSend: (phone: string) => string;
+    errorCancel: (phone: string) => string;
+    sending: string;
     totalLabel: string;
     confirmButton: string;
     todayPrefix: string;
@@ -326,6 +330,10 @@ export const TRANSLATIONS: Record<Language, TranslationBundle> = {
       phoneLabel: 'Байланыш телефону',
       errorName: 'Сураныч, атыңызды жазыңыз (кеминде 2 тамга).',
       errorPhone: 'Визитти ырастоо үчүн туура телефон номерин жазыңыз.',
+      errorPast: 'Бул убакыт өтүп кетти. Башка убакытты тандаңыз.',
+      errorSend: (phone) => `Жазылуу жөнөтүлгөн жок. Кайра аракет кылыңыз же бизге чалыңыз: ${phone}.`,
+      errorCancel: (phone) => `Жазылууну жокко чыгаруу мүмкүн болбоду. Бизге чалыңыз: ${phone}.`,
+      sending: 'Жөнөтүлүүдө…',
       totalLabel: 'Клубда төлөнүүчү сумма',
       confirmButton: 'Жазылууну ырастоо',
       todayPrefix: 'Бүгүн',
@@ -504,6 +512,10 @@ export const TRANSLATIONS: Record<Language, TranslationBundle> = {
       phoneLabel: 'Телефон для связи',
       errorName: 'Пожалуйста, укажите ваше имя (минимум 2 символа).',
       errorPhone: 'Введите корректный номер телефона для подтверждения визита.',
+      errorPast: 'Это время уже прошло. Выберите другое.',
+      errorSend: (phone) => `Не удалось отправить запись. Попробуйте ещё раз или позвоните нам: ${phone}.`,
+      errorCancel: (phone) => `Не удалось отменить запись. Позвоните нам: ${phone}.`,
+      sending: 'Отправляем…',
       totalLabel: 'Итого к оплате в клубе',
       confirmButton: 'Подтвердить запись',
       todayPrefix: 'Сегодня',
@@ -681,6 +693,10 @@ export const TRANSLATIONS: Record<Language, TranslationBundle> = {
       phoneLabel: 'Phone Number',
       errorName: 'Please enter your name (at least 2 characters).',
       errorPhone: 'Please enter a valid phone number to confirm your appointment.',
+      errorPast: 'This time has already passed. Please choose another.',
+      errorSend: (phone) => `We could not send your booking. Please try again or call us: ${phone}.`,
+      errorCancel: (phone) => `We could not cancel your booking. Please call us: ${phone}.`,
+      sending: 'Sending…',
       totalLabel: 'Due at the barbershop',
       confirmButton: 'Confirm Appointment',
       todayPrefix: 'Today',
