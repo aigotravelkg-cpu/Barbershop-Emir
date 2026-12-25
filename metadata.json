@@ -1,0 +1,6 @@
+{
+  "name": "KÖL Barber — Премиум барбершоп в Чолпон-Ате",
+  "description": "Премиум барбершоп и мужской груминг-клуб в городе Чолпон-Ата на берегу озера Иссык-Куль. Мужские стрижки, королевское бритьё и уход за бородой.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
